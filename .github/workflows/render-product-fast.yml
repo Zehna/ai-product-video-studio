@@ -54,12 +54,27 @@ jobs:
       - name: Install Python audio & vision dependencies
         run: python3 -m pip install -r requirements.txt
 
-      - name: Ensure FFmpeg
+      - name: Restore Static FFmpeg Cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ffmpeg-bin
+          key: ffmpeg-static-linux64-v1
+
+      - name: Ensure FFmpeg (Static GitHub CDN, Zero Apt Hang)
         run: |
-          if ! command -v ffmpeg >/dev/null 2>&1; then
-            sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+          mkdir -p "$HOME/.cache/ffmpeg-bin"
+          if [ ! -x "$HOME/.cache/ffmpeg-bin/ffmpeg" ] || [ ! -x "$HOME/.cache/ffmpeg-bin/ffprobe" ]; then
+            curl -fsSL --connect-timeout 15 --retry 3 \
+              "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz" \
+              -o /tmp/ffmpeg.tar.xz
+            mkdir -p /tmp/ff_extract
+            tar -xJf /tmp/ffmpeg.tar.xz -C /tmp/ff_extract --wildcards '*/bin/ffmpeg' '*/bin/ffprobe'
+            mv /tmp/ff_extract/*/bin/ffmpeg /tmp/ff_extract/*/bin/ffprobe "$HOME/.cache/ffmpeg-bin/"
+            chmod +x "$HOME/.cache/ffmpeg-bin/ffmpeg" "$HOME/.cache/ffmpeg-bin/ffprobe"
+            rm -rf /tmp/ff_extract /tmp/ffmpeg.tar.xz
           fi
-          ffmpeg -version | head -n 1
+          echo "$HOME/.cache/ffmpeg-bin" >> "$GITHUB_PATH"
+          "$HOME/.cache/ffmpeg-bin/ffmpeg" -version | head -n 1
 
       - name: Restore VO TTS cache
         uses: actions/cache@v4
@@ -148,11 +163,26 @@ jobs:
           name: prepared-${{ needs.prepare.outputs.campaign }}
           path: out/${{ needs.prepare.outputs.campaign }}
 
-      - name: Ensure FFmpeg
+      - name: Restore Static FFmpeg Cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ffmpeg-bin
+          key: ffmpeg-static-linux64-v1
+
+      - name: Ensure FFmpeg (Static GitHub CDN, Zero Apt Hang)
         run: |
-          if ! command -v ffmpeg >/dev/null 2>&1; then
-            sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-inter
+          mkdir -p "$HOME/.cache/ffmpeg-bin"
+          if [ ! -x "$HOME/.cache/ffmpeg-bin/ffmpeg" ]; then
+            curl -fsSL --connect-timeout 15 --retry 3 \
+              "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz" \
+              -o /tmp/ffmpeg.tar.xz
+            mkdir -p /tmp/ff_extract
+            tar -xJf /tmp/ffmpeg.tar.xz -C /tmp/ff_extract --wildcards '*/bin/ffmpeg' '*/bin/ffprobe'
+            mv /tmp/ff_extract/*/bin/ffmpeg /tmp/ff_extract/*/bin/ffprobe "$HOME/.cache/ffmpeg-bin/"
+            chmod +x "$HOME/.cache/ffmpeg-bin/ffmpeg" "$HOME/.cache/ffmpeg-bin/ffprobe"
+            rm -rf /tmp/ff_extract /tmp/ffmpeg.tar.xz
           fi
+          echo "$HOME/.cache/ffmpeg-bin" >> "$GITHUB_PATH"
 
       - name: Install Node Dependencies (Skip Chrome download when system Chrome exists)
         run: |
@@ -198,11 +228,26 @@ jobs:
       - name: Install Pillow for QA Contact Sheet
         run: python3 -m pip install pillow numpy
 
-      - name: Ensure FFmpeg
+      - name: Restore Static FFmpeg Cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ffmpeg-bin
+          key: ffmpeg-static-linux64-v1
+
+      - name: Ensure FFmpeg (Static GitHub CDN, Zero Apt Hang)
         run: |
-          if ! command -v ffmpeg >/dev/null 2>&1; then
-            sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          mkdir -p "$HOME/.cache/ffmpeg-bin"
+          if [ ! -x "$HOME/.cache/ffmpeg-bin/ffmpeg" ] || [ ! -x "$HOME/.cache/ffmpeg-bin/ffprobe" ]; then
+            curl -fsSL --connect-timeout 15 --retry 3 \
+              "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz" \
+              -o /tmp/ffmpeg.tar.xz
+            mkdir -p /tmp/ff_extract
+            tar -xJf /tmp/ffmpeg.tar.xz -C /tmp/ff_extract --wildcards '*/bin/ffmpeg' '*/bin/ffprobe'
+            mv /tmp/ff_extract/*/bin/ffmpeg /tmp/ff_extract/*/bin/ffprobe "$HOME/.cache/ffmpeg-bin/"
+            chmod +x "$HOME/.cache/ffmpeg-bin/ffmpeg" "$HOME/.cache/ffmpeg-bin/ffprobe"
+            rm -rf /tmp/ff_extract /tmp/ffmpeg.tar.xz
           fi
+          echo "$HOME/.cache/ffmpeg-bin" >> "$GITHUB_PATH"
 
       - name: Download Prepared Assets & Shards
         uses: actions/download-artifact@v4
