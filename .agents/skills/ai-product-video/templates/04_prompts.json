@@ -1,0 +1,34 @@
+{
+  "product_anchor": {
+    "name": "Kopi Senja Cold Brew Bottle 250ml",
+    "shape_silhouette": "Compact cylindrical amber apothecary glass bottle (height ~18cm, diameter ~6cm) with tapered shoulder and matte black ribbed screw cap",
+    "materials": "Deep translucent amber glass with cool condensation water droplets, matte textured cream cotton-paper label",
+    "color_palette": "Amber brown glass (#713511), cream paper label (#F7EFE2), matte charcoal cap (#18181C), warm gold accent (#F5C469)",
+    "exact_label_text": "KOPI SENJA COLD BREW AREN ORGANIK 250 ML",
+    "negative_prompt": "warped label text, misspelled KOPI SENJA, melted glass, plastic bottle, extra cap, distorted fingers, watermark, stock photo glare, CGI plastic look"
+  },
+  "shots": [
+    {
+      "shot_id": "shot_01_hook",
+      "role": "hook",
+      "first_frame_prompt": "Raw iPhone 15 Pro close-up photo on warm oak work desk beside laptop keyboard. Natural afternoon window light hitting a compact 250ml amber apothecary glass bottle with matte black ribbed cap and cream paper label clearly reading 'KOPI SENJA COLD BREW'. Realistic condensation droplets on glass, authentic everyday workspace clutter in soft focus. Negative: CGI, plastic skin, ring light, warped text.",
+      "video_prompt": {
+        "seedance_2_0": "Smooth macro push-in toward the amber glass bottle reading KOPI SENJA COLD BREW on a wooden desk, warm golden afternoon sunlight glinting through the amber liquid, tiny condensation beads catching light, locked label geometry with zero distortion, 24fps.",
+        "kling_3_0": "Subtle handheld forward push-in onto the KOPI SENJA bottle on wooden desk, natural sunlight shift across condensation droplets, keep label flat and sharp.",
+        "sora_2": "Camera: handheld iPhone 15 Pro medium close-up at desk height.\nSubject: a hand reaches in naturally and lifts the amber glass bottle slightly toward the window light.\nAudio: quiet apartment room tone, soft glass clink on wood, no music.\nEnvironment & light: late afternoon window light, warm oak desk, blurred laptop edge.",
+        "veo_3_1": "9:16 vertical macro tracking shot gliding gently around the amber glass bottle reading KOPI SENJA COLD BREW, realistic amber light refraction through glass onto wooden table."
+      }
+    },
+    {
+      "shot_id": "shot_03_reveal",
+      "role": "reveal",
+      "first_frame_prompt": "Raw iPhone 15 Pro vertical photo of dark cold brew coffee swirling into a clear glass filled with crisp ice cubes on a kitchen counter, amber KOPI SENJA bottle resting slightly behind in frame, natural morning window side-light.",
+      "video_prompt": {
+        "seedance_2_0": "Slow-motion cold brew pour into clear glass over ice cubes, creamy palm sugar swirl blooming gracefully downward, KOPI SENJA bottle stationary beside the glass with crisp legible label.",
+        "kling_3_0": "Slow motion iced coffee caramel swirl descending through clear ice cubes beside the amber bottle, gentle natural lighting.",
+        "sora_2": "Camera: fixed phone propped on kitchen counter, eye-level with glass.\nSubject: dark cold brew pours smoothly over ice cubes as palm sugar milk creates a slow swirl.\nAudio: crisp ice clink and liquid pour sound, quiet kitchen ambience, no music.",
+        "veo_3_1": "Close-up 9:16 sensory pour shot of dark cold brew cascading over clear ice cubes with golden palm sugar ribbons, crisp refractions and realistic liquid physics."
+      }
+    }
+  ]
+}

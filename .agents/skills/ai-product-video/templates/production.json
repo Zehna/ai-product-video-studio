@@ -1,0 +1,108 @@
+{
+  "campaign": "kopi-senja-coldbrew",
+  "title": "Kopi Senja Cold Brew — Fokus Tanpa Deg-degan",
+  "mode": "motion-showcase",
+  "aspect": "9:16",
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "voice": {
+    "provider": "edge",
+    "id": "id-ID-GadisNeural",
+    "language": "id",
+    "targetWpm": 130
+  },
+  "audio": {
+    "mood": "warm-lofi",
+    "bpm": 112,
+    "bgmGain": 0.21,
+    "targetLufs": -14.0
+  },
+  "brand": {
+    "name": "Kopi Senja",
+    "tagline": "Cold Brew 18 Jam • Gula Aren Organik",
+    "cta": "Pesan Paket Hemat • Diskon 30%",
+    "paletteSource": "assets/product_hero.png",
+    "palette": {
+      "bg": "#140D09",
+      "surface": "#2A1B12",
+      "primary": "#D9822B",
+      "accent": "#F5C469",
+      "text": "#FFFDF9",
+      "muted": "#CFC6BC"
+    }
+  },
+  "productAnchor": {
+    "name": "Kopi Senja Cold Brew Bottle 250ml",
+    "invariants": [
+      "amber apothecary glass bottle 250ml",
+      "matte black ribbed cap",
+      "cream label reading KOPI SENJA COLD BREW",
+      "natural condensation droplets"
+    ],
+    "negativePrompt": "warped label text, melted glass, extra cap, distorted fingers, watermark"
+  },
+  "shots": [
+    {
+      "id": "shot_01_hook",
+      "beat": "hook",
+      "duration": 3.5,
+      "layout": "hook-impact",
+      "asset": "assets/product_hero.png",
+      "headline": "Ngopi jam 2 siang tanpa deg-degan?",
+      "subline": "Rahasia seduh dingin 18 jam",
+      "badge": "LOW ACID 18H",
+      "voText": "Masih deg-degan minum kopi jam dua siang?",
+      "prosody": "curious",
+      "sfx": "whoosh_impact",
+      "motion": "zoom-in-punch"
+    },
+    {
+      "id": "shot_02_problem",
+      "beat": "problem",
+      "duration": 4.2,
+      "layout": "problem-split",
+      "asset": "assets/product_hero.png",
+      "headline": "Bukan salah kopinya, tapi cara seduhnya",
+      "subline": "Seduh panas ekstraksi asam berlebih & bikin pahit",
+      "badge": "70% LEBIH HALUS",
+      "voText": "Kopi seduh panas bikin asam lambung cepat naik.",
+      "prosody": "narrative",
+      "sfx": "whoosh_soft",
+      "motion": "slide-up"
+    },
+    {
+      "id": "shot_03_reveal",
+      "beat": "reveal",
+      "duration": 4.8,
+      "layout": "feature-callout",
+      "asset": "assets/product_lifestyle.png",
+      "headline": "Seduh dingin 18 jam • Gayo Arabika",
+      "subline": "Manis alami gula aren organik, nol perih",
+      "badge": "4.9★ (1.800+ ULASAN)",
+      "features": [
+        "Rendah Asam Lambung",
+        "Gula Aren Organik",
+        "Tinggal Tuang 10 Detik"
+      ],
+      "voText": "Kopi Senja diseduh dingin delapan belas jam, lembut di perut.",
+      "prosody": "proof",
+      "sfx": "ui_pop",
+      "motion": "orbit-float"
+    },
+    {
+      "id": "shot_04_cta",
+      "beat": "cta",
+      "duration": 4.0,
+      "layout": "cta-offer",
+      "asset": "assets/product_hero.png",
+      "headline": "Siap Fokus Sampai Sore",
+      "subline": "Paket 4 Botol Hemat • Gratis Ongkir",
+      "badge": "DISKON 30%",
+      "voText": "Tinggal tuang, ambil promo tiga puluh persen sekarang!",
+      "prosody": "cta",
+      "sfx": "chime_resolve",
+      "motion": "hero-lock"
+    }
+  ]
+}

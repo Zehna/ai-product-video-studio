@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, initial-scale=1.0" />
+  <title>AI Product Video Studio — Showcase</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #120d0a;
+      --surface: #241914;
+      --primary: #d9822b;
+      --accent: #f5c469;
+      --text: #fff8f0;
+      --muted: #cbb8a6;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Plus Jakarta Sans", "Inter", "Liberation Sans", "DejaVu Sans", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--primary) 26%, transparent), transparent 62%),
+        radial-gradient(circle at 80% 18%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 48%),
+        var(--bg);
+    }
+
+    /* Subtle film grain + light grid */
+    .grid-bg {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      background-size: 72px 72px;
+      mask-image: radial-gradient(circle at 50% 45%, rgba(0,0,0,0.85), transparent 78%);
+      pointer-events: none;
+    }
+
+    .orbit-ring {
+      position: absolute;
+      left: 50%;
+      top: 47%;
+      width: 760px;
+      height: 760px;
+      margin-left: -380px;
+      margin-top: -380px;
+      border-radius: 50%;
+      border: 2px solid color-mix(in srgb, var(--accent) 26%, transparent);
+      box-shadow: 0 0 90px color-mix(in srgb, var(--primary) 22%, transparent);
+      pointer-events: none;
+    }
+
+    .orbit-ring-inner {
+      position: absolute;
+      left: 50%;
+      top: 47%;
+      width: 560px;
+      height: 560px;
+      margin-left: -280px;
+      margin-top: -280px;
+      border-radius: 50%;
+      border: 1px dashed color-mix(in srgb, var(--text) 16%, transparent);
+      pointer-events: none;
+    }
+
+    /* Green Zone Safe Header (Y >= 210, X in [70, 950]) */
+    .safe-top {
+      position: absolute;
+      top: 215px;
+      left: 72px;
+      right: 120px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 30;
+    }
+
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 26px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(14px);
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+
+    .brand-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 18px var(--accent);
+    }
+
+    .beat-badge {
+      padding: 12px 24px;
+      border-radius: 999px;
+      background: var(--primary);
+      color: #110b07;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      box-shadow: 0 10px 30px color-mix(in srgb, var(--primary) 45%, transparent);
+    }
+
+    /* Progress bar inside top green zone */
+    .progress-track {
+      position: absolute;
+      top: 172px;
+      left: 72px;
+      right: 120px;
+      height: 6px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      z-index: 30;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      border-radius: 99px;
+    }
+
+    /* Headline Block (Upper-Mid Safe Zone: Y ~ 310-520) */
+    .copy-block {
+      position: absolute;
+      top: 315px;
+      left: 72px;
+      right: 120px;
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .headline {
+      font-size: 64px;
+      line-height: 1.08;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: var(--text);
+      text-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+    }
+
+    .subline {
+      font-size: 32px;
+      line-height: 1.3;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    /* 2.5D Product Hero Stage (Center Safe Zone: Y ~ 560-1180) */
+    .hero-stage {
+      position: absolute;
+      left: 72px;
+      right: 120px;
+      top: 560px;
+      height: 640px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 1400px;
+      z-index: 15;
+    }
+
+    .product-card {
+      position: relative;
+      width: 540px;
+      height: 600px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-style: preserve-3d;
+    }
+
+    .product-glow {
+      position: absolute;
+      width: 440px;
+      height: 440px;
+      border-radius: 50%;
+      background: radial-gradient(circle, color-mix(in srgb, var(--accent) 42%, transparent), transparent 70%);
+      filter: blur(28px);
+      z-index: 0;
+    }
+
+    .product-img {
+      position: relative;
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 36px 46px rgba(0, 0, 0, 0.65));
+      z-index: 2;
+    }
+
+    .sheen-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.22) 50%, transparent 65%);
+      mix-blend-mode: screen;
+      z-index: 3;
+      opacity: 0;
+    }
+
+    /* Feature Pills / Social Proof Cards (Mid-Lower Safe Zone) */
+    .feature-stack {
+      position: absolute;
+      left: 72px;
+      right: 120px;
+      top: 1010px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      justify-content: center;
+      z-index: 26;
+    }
+
+    .feature-pill {
+      padding: 16px 26px;
+      border-radius: 20px;
+      background: color-mix(in srgb, var(--surface) 88%, black);
+      border: 1.5px solid color-mix(in srgb, var(--accent) 36%, transparent);
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.38);
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .feature-check {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #140e08;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .cta-bar {
+      position: absolute;
+      left: 110px;
+      right: 150px;
+      top: 1085px;
+      padding: 26px 36px;
+      border-radius: 28px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #140c06;
+      text-align: center;
+      font-size: 38px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      box-shadow: 0 22px 54px color-mix(in srgb, var(--primary) 55%, transparent);
+      z-index: 28;
+      display: none;
+    }
+
+    /* Green-Zone Karaoke Captions (Y: 1230–1430 — well above TikTok/Reels bottom 1480+ UI) */
+    .caption-zone {
+      position: absolute;
+      left: 72px;
+      right: 120px;
+      top: 1235px;
+      min-height: 170px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 40;
+    }
+
+    .caption-box {
+      display: inline-flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px 14px;
+      padding: 18px 28px;
+      border-radius: 24px;
+      background: rgba(12, 10, 9, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(12px);
+      max-width: 860px;
+    }
+
+    .cap-word {
+      font-size: 46px;
+      line-height: 1.2;
+      font-weight: 800;
+      color: rgba(255, 248, 240, 0.56);
+      transform-origin: center;
+      transition: none;
+    }
+
+    .cap-word.active {
+      color: var(--accent);
+      text-shadow: 0 0 22px color-mix(in srgb, var(--accent) 60%, transparent);
+    }
+
+    .cap-word.spoken {
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <div class="grid-bg"></div>
+    <div class="orbit-ring" id="orbitOuter"></div>
+    <div class="orbit-ring-inner" id="orbitInner"></div>
+
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <div class="safe-top">
+      <div class="brand-pill">
+        <span class="brand-dot"></span>
+        <span id="brandName">BRAND</span>
+      </div>
+      <div class="beat-badge" id="beatBadge">HOOK</div>
+    </div>
+
+    <div class="copy-block" id="copyBlock">
+      <div class="headline" id="headlineText"></div>
+      <div class="subline" id="sublineText"></div>
+    </div>
+
+    <div class="hero-stage">
+      <div class="product-card" id="productCard">
+        <div class="product-glow" id="productGlow"></div>
+        <img class="product-img" id="productImg" src="" alt="Product" />
+        <div class="sheen-overlay" id="sheenOverlay"></div>
+      </div>
+    </div>
+
+    <div class="feature-stack" id="featureStack"></div>
+    <div class="cta-bar" id="ctaBar"></div>
+
+    <div class="caption-zone">
+      <div class="caption-box" id="captionBox"></div>
+    </div>
+  </div>
+
+  <script>
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const easeOutCubic = (x) => 1 - Math.pow(1 - clamp(x, 0, 1), 3);
+    const easeOutBack = (x) => {
+      const c1 = 1.70158;
+      const c3 = c1 + 1;
+      const t = clamp(x, 0, 1);
+      return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+    };
+
+    let CONFIG = null;
+    let TIMINGS = null;
+    let LAST_SHOT_ID = null;
+    let LAST_CHUNK_KEY = null;
+
+    window.initShowcase = function (production, timings, assetUrlMap) {
+      CONFIG = production;
+      TIMINGS = timings;
+      CONFIG._assetMap = assetUrlMap || {};
+
+      const pal = (production.brand && production.brand.palette) || {};
+      const root = document.documentElement.style;
+      if (pal.bg) root.setProperty("--bg", pal.bg);
+      if (pal.surface) root.setProperty("--surface", pal.surface);
+      if (pal.primary) root.setProperty("--primary", pal.primary);
+      if (pal.accent) root.setProperty("--accent", pal.accent);
+      if (pal.text) root.setProperty("--text", pal.text);
+      if (pal.muted) root.setProperty("--muted", pal.muted);
+
+      document.getElementById("brandName").textContent = (production.brand && production.brand.name) || production.title;
+    };
+
+    function findActiveShot(t) {
+      const shotTimes = TIMINGS.shots;
+      for (let i = 0; i < shotTimes.length; i++) {
+        const st = shotTimes[i];
+        if (t >= st.startSec && (t < st.endSec || i === shotTimes.length - 1)) {
+          return { meta: CONFIG.shots[i], time: st, index: i };
+        }
+      }
+      return { meta: CONFIG.shots[0], time: shotTimes[0], index: 0 };
+    }
+
+    function renderCaptions(t) {
+      const words = TIMINGS.words || [];
+      const box = document.getElementById("captionBox");
+      if (!words.length) {
+        box.style.display = "none";
+        return;
+      }
+
+      // Group words into clean 5-word chunks so text stays <= 2 lines in green zone
+      const chunkSize = 5;
+      let activeIdx = words.findIndex((w) => t >= w.start && t <= w.end + 0.12);
+      if (activeIdx === -1) {
+        activeIdx = words.findLastIndex ? words.findLastIndex((w) => t >= w.start) : -1;
+      }
+      if (activeIdx < 0) {
+        box.style.opacity = "0";
+        return;
+      }
+      const chunkIdx = Math.floor(activeIdx / chunkSize);
+      const start = chunkIdx * chunkSize;
+      const slice = words.slice(start, start + chunkSize);
+
+      // Show only when within active shot neighborhood
+      const firstStart = slice[0].start - 0.15;
+      const lastEnd = slice[slice.length - 1].end + 0.55;
+      if (t < firstStart || t > lastEnd) {
+        box.style.opacity = "0";
+        return;
+      }
+      box.style.opacity = "1";
+
+      const key = `${chunkIdx}`;
+      if (LAST_CHUNK_KEY !== key) {
+        LAST_CHUNK_KEY = key;
+        box.innerHTML = "";
+        slice.forEach((w, idx) => {
+          const span = document.createElement("span");
+          span.className = "cap-word";
+          span.dataset.widx = String(start + idx);
+          span.textContent = w.text;
+          box.appendChild(span);
+        });
+      }
+
+      Array.from(box.children).forEach((el) => {
+        const w = words[Number(el.dataset.widx)];
+        const isCurrent = t >= w.start && t <= w.end;
+        const isSpoken = t > w.end;
+        el.className = "cap-word" + (isCurrent ? " active" : isSpoken ? " spoken" : "");
+        const pop = isCurrent ? 1.09 : 1.0;
+        el.style.transform = `scale(${pop})`;
+      });
+    }
+
+    window.renderAt = function (t) {
+      if (!CONFIG || !TIMINGS) return;
+      const total = TIMINGS.totalDurationSec || 15;
+      const globalProgress = clamp(t / total, 0, 1);
+      document.getElementById("progressFill").style.width = `${(globalProgress * 100).toFixed(2)}%`;
+
+      const { meta, time } = findActiveShot(t);
+      const localT = Math.max(0, t - time.startSec);
+      const dur = Math.max(0.1, time.durationSec);
+      const u = clamp(localT / dur, 0, 1);
+
+      if (LAST_SHOT_ID !== meta.id) {
+        LAST_SHOT_ID = meta.id;
+        document.getElementById("beatBadge").textContent = meta.badge || meta.beat || "PROMO";
+        document.getElementById("headlineText").textContent = meta.headline || "";
+        document.getElementById("sublineText").textContent = meta.subline || "";
+
+        const imgEl = document.getElementById("productImg");
+        const resolved = (CONFIG._assetMap && CONFIG._assetMap[meta.asset]) || meta.asset || "";
+        if (resolved && imgEl.getAttribute("src") !== resolved) {
+          imgEl.setAttribute("src", resolved);
+        }
+
+        const fStack = document.getElementById("featureStack");
+        fStack.innerHTML = "";
+        if (Array.isArray(meta.features) && meta.features.length) {
+          fStack.style.display = "flex";
+          meta.features.forEach((feat) => {
+            const pill = document.createElement("div");
+            pill.className = "feature-pill";
+            pill.innerHTML = `<span class="feature-check">✓</span><span>${feat}</span>`;
+            fStack.appendChild(pill);
+          });
+        } else {
+          fStack.style.display = "none";
+        }
+
+        const ctaBar = document.getElementById("ctaBar");
+        if (meta.layout === "cta-offer") {
+          ctaBar.style.display = "block";
+          ctaBar.textContent = (CONFIG.brand && CONFIG.brand.cta) || "Pesan Sekarang";
+        } else {
+          ctaBar.style.display = "none";
+        }
+      }
+
+      // Deterministic entrance & motion curves (zero idle wobble — motion performs!)
+      const enter = easeOutCubic(localT / 0.42);
+      const copyEl = document.getElementById("copyBlock");
+      copyEl.style.opacity = enter.toFixed(3);
+      copyEl.style.transform = `translateY(${((1 - enter) * 34).toFixed(2)}px)`;
+
+      // Product 2.5D hero choreography
+      const card = document.getElementById("productCard");
+      let scale = 1.0;
+      let rotY = 0;
+      let rotX = 0;
+      let ty = 0;
+
+      if (meta.motion === "zoom-in-punch") {
+        scale = 0.86 + 0.18 * easeOutBack(localT / 0.48) + 0.04 * u;
+        rotY = Math.sin(u * Math.PI) * -6;
+      } else if (meta.motion === "slide-up") {
+        scale = 0.94 + 0.07 * enter;
+        ty = (1 - enter) * 55;
+        rotY = -8 + 16 * u;
+      } else if (meta.motion === "orbit-float") {
+        scale = 0.98 + 0.06 * Math.sin(u * Math.PI);
+        rotY = -12 + 24 * u;
+        rotX = 4 * Math.cos(u * Math.PI * 2);
+      } else {
+        scale = 0.95 + 0.08 * easeOutCubic(localT / 0.5);
+        rotY = Math.sin(u * Math.PI) * 5;
+      }
+
+      card.style.transform = `translateY(${ty.toFixed(2)}px) rotateY(${rotY.toFixed(2)}deg) rotateX(${rotX.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
+
+      // Specular highlight sweep
+      const sheen = document.getElementById("sheenOverlay");
+      sheen.style.opacity = (Math.sin(u * Math.PI) * 0.65).toFixed(3);
+      sheen.style.transform = `translateX(${((u - 0.5) * 320).toFixed(1)}px)`;
+
+      // Rings subtle rotation synced to timeline
+      document.getElementById("orbitOuter").style.transform = `rotate(${(t * 14).toFixed(2)}deg) scale(${(0.96 + 0.04 * Math.sin(u * Math.PI)).toFixed(3)})`;
+      document.getElementById("orbitInner").style.transform = `rotate(${(-t * 20).toFixed(2)}deg)`;
+
+      // Staggered feature pills
+      const fStack = document.getElementById("featureStack");
+      Array.from(fStack.children).forEach((pill, i) => {
+        const delay = 0.18 + i * 0.18;
+        const pEnter = easeOutBack((localT - delay) / 0.35);
+        pill.style.opacity = clamp((localT - delay) / 0.2, 0, 1).toFixed(3);
+        pill.style.transform = `translateY(${((1 - pEnter) * 28).toFixed(2)}px) scale(${(0.9 + 0.1 * pEnter).toFixed(3)})`;
+      });
+
+      // CTA pulse
+      const ctaBar = document.getElementById("ctaBar");
+      if (ctaBar.style.display === "block") {
+        const cEnter = easeOutBack((localT - 0.15) / 0.4);
+        const pulse = 1 + 0.025 * Math.sin(localT * Math.PI * 3);
+        ctaBar.style.opacity = clamp((localT - 0.15) / 0.25, 0, 1).toFixed(3);
+        ctaBar.style.transform = `scale(${(cEnter * pulse).toFixed(4)})`;
+      }
+
+      renderCaptions(t);
+    };
+  </script>
+</body>
+</html>

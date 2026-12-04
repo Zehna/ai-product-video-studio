@@ -1,0 +1,18 @@
+{
+  "name": "ai-product-video-studio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Fast, sharded AI Product Video & UGC Ad Factory with GitHub Actions CI/CD, deterministic HTML5/Canvas product motion, multi-model prompt packs, Indonesian/EN VO, and -14 LUFS mastering.",
+  "scripts": {
+    "preflight": "python3 scripts/preflight_product_video.py",
+    "new": "python3 scripts/new_campaign.py",
+    "render": "node scripts/render_product_html.js",
+    "vo": "python3 scripts/generate_product_vo.py",
+    "audio": "python3 scripts/generate_product_sfx_bgm.py",
+    "assemble": "python3 scripts/assemble_hybrid_mp4.py"
+  },
+  "dependencies": {
+    "puppeteer": "^23.11.1"
+  }
+}

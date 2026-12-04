@@ -1,0 +1,57 @@
+name: Preflight & Prompt Pack Preview
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "campaigns/**"
+      - "scripts/**"
+      - "templates/**"
+  pull_request:
+    paths:
+      - "campaigns/**"
+      - "scripts/**"
+      - "templates/**"
+
+jobs:
+  preflight:
+    name: Validate Campaigns, WPM, Safe-Zones & Prompts
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install Python deps
+        run: python3 -m pip install --no-cache-dir -r requirements.txt
+
+      - name: Run Fast Pre-Flight Gate (<1s)
+        run: |
+          python3 scripts/preflight_product_video.py
+          python3 scripts/preflight_product_video.py --json > preflight_report.json
+
+      - name: Export Prompt Packs for All Campaigns
+        run: |
+          for dir in campaigns/*/; do
+            if [ -f "${dir}production.json" ]; then
+              python3 scripts/generate_ai_media.py "$dir" --provider prompt-only
+            fi
+          done
+
+      - name: Check JS & Python Syntax
+        run: |
+          node --check scripts/render_product_html.js
+          python3 -m py_compile scripts/*.py
+
+      - name: Upload Preflight Report & Prompt Packs
+        uses: actions/upload-artifact@v4
+        with:
+          name: preflight-and-prompts
+          path: |
+            preflight_report.json
+            out/**/prompt_pack.md
+          retention-days: 7

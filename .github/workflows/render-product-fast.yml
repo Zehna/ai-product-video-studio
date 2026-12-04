@@ -1,0 +1,261 @@
+name: Render Product Video Fast (Sharded CI)
+
+on:
+  workflow_dispatch:
+    inputs:
+      campaign:
+        description: "Campaign slug inside campaigns/ (e.g. kopi-senja-coldbrew)"
+        required: true
+        default: "kopi-senja-coldbrew"
+      shards:
+        description: "Parallel render shards (1-8)"
+        required: false
+        default: "4"
+      ai_provider:
+        description: "Optional AI generation before render (prompt-only | gemini-image)"
+        required: false
+        default: "prompt-only"
+      preset:
+        description: "Final x264 encode preset (ultrafast | veryfast | fast)"
+        required: false
+        default: "fast"
+  push:
+    branches: [main]
+    paths:
+      - "campaigns/**"
+      - "templates/product_showcase.html"
+      - "scripts/render_product_html.js"
+      - "scripts/generate_product_vo.py"
+      - "scripts/generate_product_sfx_bgm.py"
+      - ".github/workflows/render-product-fast.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    name: Preflight + VO + Audio (-14 LUFS) + Matrix
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      campaign: ${{ steps.meta.outputs.campaign }}
+      mode: ${{ steps.meta.outputs.mode }}
+      fps: ${{ steps.meta.outputs.fps }}
+      shard_matrix: ${{ steps.meta.outputs.shard_matrix }}
+      total_frames: ${{ steps.meta.outputs.total_frames }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install Python audio & vision dependencies
+        run: python3 -m pip install --no-cache-dir -r requirements.txt
+
+      - name: Ensure FFmpeg
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version | head -n 1
+
+      - name: Restore VO TTS cache
+        uses: actions/cache@v4
+        with:
+          path: .cache-vo
+          key: product-vo-cache-${{ runner.os }}-${{ hashFiles('campaigns/**/production.json') }}
+          restore-keys: |
+            product-vo-cache-${{ runner.os }}-
+
+      - name: Resolve Target Campaign & Run Preflight
+        id: resolve
+        run: |
+          CAMP="${{ github.event.inputs.campaign }}"
+          if [ -z "$CAMP" ]; then
+            CAMP=$(ls -1 campaigns | head -n 1)
+          fi
+          echo "TARGET_CAMPAIGN=$CAMP" >> "$GITHUB_ENV"
+          python3 scripts/preflight_product_video.py "campaigns/${CAMP}"
+
+      - name: Export Prompt Pack (+ Optional AI Keyframes)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          PROV="${{ github.event.inputs.ai_provider || 'prompt-only' }}"
+          python3 scripts/generate_ai_media.py "campaigns/${TARGET_CAMPAIGN}" --provider "$PROV"
+
+      - name: Generate Synchronized VO + BGM/SFX (-14 LUFS)
+        run: |
+          python3 scripts/generate_product_vo.py "campaigns/${TARGET_CAMPAIGN}"
+          python3 scripts/generate_product_sfx_bgm.py "campaigns/${TARGET_CAMPAIGN}"
+
+      - name: Compute Parallel Shard Matrix
+        id: meta
+        run: |
+          python3 - <<'PY'
+          import json, os
+          camp = os.environ["TARGET_CAMPAIGN"]
+          prod = json.loads(open(f"campaigns/{camp}/production.json").read())
+          timings = json.loads(open(f"out/{camp}/vo_timings.json").read())
+          tot = int(timings["totalFrames"])
+          shards = max(1, min(8, int("${{ github.event.inputs.shards || '4' }}")))
+          if prod.get("mode") != "motion-showcase":
+              shards = 1
+          cuts = [round(tot * i / shards) for i in range(shards + 1)]
+          inc = [{"idx": i, "start": cuts[i], "end": cuts[i + 1] - 1} for i in range(shards) if cuts[i] < cuts[i + 1]]
+          with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+              fh.write(f"campaign={camp}\n")
+              fh.write(f"mode={prod.get('mode', 'motion-showcase')}\n")
+              fh.write(f"fps={prod.get('fps', 30)}\n")
+              fh.write(f"total_frames={tot}\n")
+              fh.write("shard_matrix=" + json.dumps({"include": inc}, separators=(",", ":")) + "\n")
+          print("SHARD_MATRIX:", inc, "TOTAL_FRAMES:", tot)
+          PY
+
+      - name: Upload Prepared Audio, Timings & Prompt Pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: prepared-${{ steps.meta.outputs.campaign }}
+          path: |
+            out/${{ steps.meta.outputs.campaign }}/vo_timings.json
+            out/${{ steps.meta.outputs.campaign }}/vo_studio.wav
+            out/${{ steps.meta.outputs.campaign }}/master_audio.wav
+            out/${{ steps.meta.outputs.campaign }}/prompt_pack.md
+          retention-days: 2
+
+  render_shards:
+    name: Render Shard ${{ matrix.idx }} (f${{ matrix.start }}-${{ matrix.end }})
+    needs: [prepare]
+    if: ${{ needs.prepare.outputs.mode == 'motion-showcase' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prepare.outputs.shard_matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Download Prepared Assets
+        uses: actions/download-artifact@v4
+        with:
+          name: prepared-${{ needs.prepare.outputs.campaign }}
+          path: out/${{ needs.prepare.outputs.campaign }}
+
+      - name: Cache Puppeteer Browser
+        id: chrome-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/puppeteer
+          key: puppeteer-chrome-${{ runner.os }}-${{ hashFiles('package.json') }}
+
+      - name: Install Node Dependencies (Skip Chrome download if system Chrome exists)
+        run: |
+          if command -v google-chrome >/dev/null 2>&1; then
+            export PUPPETEER_SKIP_DOWNLOAD=true
+          fi
+          npm ci --no-audit --no-fund
+          if ! command -v google-chrome >/dev/null 2>&1; then
+            npx puppeteer browsers install chrome-headless-shell
+          fi
+
+      - name: Render Shard ${{ matrix.idx }}
+        run: |
+          CAMP="${{ needs.prepare.outputs.campaign }}"
+          mkdir -p "out/${CAMP}/shards"
+          node scripts/render_product_html.js "campaigns/${CAMP}" \
+            "out/${CAMP}/shards/shard_${{ matrix.idx }}.mp4" \
+            --timings "out/${CAMP}/vo_timings.json" \
+            --start-frame "${{ matrix.start }}" \
+            --end-frame "${{ matrix.end }}"
+
+      - name: Upload Shard MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: shard-${{ needs.prepare.outputs.campaign }}-${{ matrix.idx }}
+          path: out/${{ needs.prepare.outputs.campaign }}/shards/shard_${{ matrix.idx }}.mp4
+          retention-days: 1
+
+  stitch_and_qa:
+    name: Stitch Final MP4 + -14 LUFS & Contact-Sheet QA
+    needs: [prepare, render_shards]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && (needs.render_shards.result == 'success' || needs.render_shards.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install Pillow for QA Contact Sheet
+        run: python3 -m pip install --no-cache-dir pillow numpy
+
+      - name: Download Prepared Assets & Shards
+        uses: actions/download-artifact@v4
+        with:
+          path: downloaded
+
+      - name: Stitch Shards + Mux Audio + Run Stream & Freeze QA
+        run: |
+          CAMP="${{ needs.prepare.outputs.campaign }}"
+          MODE="${{ needs.prepare.outputs.mode }}"
+          mkdir -p "out/${CAMP}"
+          cp downloaded/prepared-${CAMP}/* "out/${CAMP}/"
+
+          if [ "$MODE" = "motion-showcase" ]; then
+            python3 - <<'PY'
+            import glob, os
+            files = sorted(
+                glob.glob("downloaded/shard-*/shard_*.mp4"),
+                key=lambda p: int(os.path.basename(p).split("_")[-1].split(".")[0]),
+            )
+            assert files, "No shard MP4 files found!"
+            with open("concat.txt", "w", encoding="utf-8") as fh:
+                for f in files:
+                    fh.write(f"file '{os.path.abspath(f)}'\n")
+            print("SHARDS_FOUND:", len(files))
+            PY
+            cat concat.txt
+            ffmpeg -y \
+              -f concat -safe 0 -i concat.txt \
+              -i "out/${CAMP}/master_audio.wav" \
+              -c:v libx264 -preset "${{ github.event.inputs.preset || 'fast' }}" -crf 16 -pix_fmt yuv420p \
+              -c:a aac -b:a 256k -ar 48000 \
+              -movflags +faststart -shortest \
+              "out/${CAMP}/${CAMP}_final_9x16.mp4"
+          else
+            python3 scripts/assemble_hybrid_mp4.py "campaigns/${CAMP}" "out/${CAMP}/${CAMP}_final_9x16.mp4" --aspect 9:16
+          fi
+
+          FINAL="out/${CAMP}/${CAMP}_final_9x16.mp4"
+          ls -lh "$FINAL"
+          ffprobe -v error \
+            -show_entries format=duration,size,bit_rate \
+            -show_entries stream=codec_type,codec_name,width,height,avg_frame_rate,sample_rate \
+            -of default=noprint_wrappers=1 "$FINAL"
+
+          FREEZE=$(ffmpeg -i "$FINAL" -vf "freezedetect=n=0.002:d=1.8" -f null - 2>&1 | grep -i "freezedetect" || true)
+          echo "FREEZE_CHECK: ${FREEZE:-NONE_OK}"
+
+          ffmpeg -y -i "$FINAL" -af loudnorm=I=-14:TP=-1.0:LRA=7:print_format=json -f null - 2>&1 | tail -n 14
+          python3 scripts/assemble_hybrid_mp4.py "$FINAL" "out/${CAMP}/qa_contact_sheet.png" --contact-sheet-only
+
+      - name: Upload Final Product Video & QA Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: product-video-${{ needs.prepare.outputs.campaign }}
+          path: |
+            out/${{ needs.prepare.outputs.campaign }}/*_final_9x16.mp4
+            out/${{ needs.prepare.outputs.campaign }}/qa_contact_sheet.png
+            out/${{ needs.prepare.outputs.campaign }}/prompt_pack.md
+            out/${{ needs.prepare.outputs.campaign }}/vo_timings.json
+          retention-days: 14
