@@ -52,7 +52,7 @@ jobs:
           cache: "pip"
 
       - name: Install Python audio & vision dependencies
-        run: python3 -m pip install --no-cache-dir -r requirements.txt
+        run: python3 -m pip install -r requirements.txt
 
       - name: Ensure FFmpeg
         run: |
@@ -197,7 +197,7 @@ jobs:
           cache: "pip"
 
       - name: Install Pillow for QA Contact Sheet
-        run: python3 -m pip install --no-cache-dir pillow numpy
+        run: python3 -m pip install pillow numpy
 
       - name: Download Prepared Assets & Shards
         uses: actions/download-artifact@v4

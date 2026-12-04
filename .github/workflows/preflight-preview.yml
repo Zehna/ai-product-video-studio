@@ -27,7 +27,7 @@ jobs:
           cache: "pip"
 
       - name: Install Python deps
-        run: python3 -m pip install --no-cache-dir -r requirements.txt
+        run: python3 -m pip install -r requirements.txt
 
       - name: Run Fast Pre-Flight Gate (<1s)
         run: |
