@@ -305,18 +305,20 @@
       display: inline-flex;
       flex-wrap: wrap;
       justify-content: center;
-      gap: 10px 14px;
-      padding: 18px 28px;
+      gap: 12px 20px;
+      padding: 20px 32px;
       border-radius: 24px;
-      background: rgba(12, 10, 9, 0.72);
+      background: rgba(12, 10, 9, 0.76);
       border: 1px solid rgba(255, 255, 255, 0.14);
       backdrop-filter: blur(12px);
       max-width: 860px;
     }
 
     .cap-word {
-      font-size: 46px;
-      line-height: 1.2;
+      display: inline-block;
+      padding: 0 3px;
+      font-size: 45px;
+      line-height: 1.22;
       font-weight: 800;
       color: rgba(255, 248, 240, 0.56);
       transform-origin: center;
@@ -415,15 +417,15 @@
       return { meta: CONFIG.shots[0], time: shotTimes[0], index: 0 };
     }
 
-    function renderCaptions(t) {
-      const words = TIMINGS.words || [];
+    function renderCaptions(t, activeShotId) {
+      const words = (TIMINGS.words || []).filter((w) => w.shotId === activeShotId);
       const box = document.getElementById("captionBox");
       if (!words.length) {
-        box.style.display = "none";
+        box.style.opacity = "0";
         return;
       }
 
-      // Group words into clean 5-word chunks so text stays <= 2 lines in green zone
+      // Group words into clean 5-word chunks strictly within the active shot boundary
       const chunkSize = 5;
       let activeIdx = words.findIndex((w) => t >= w.start && t <= w.end + 0.12);
       if (activeIdx === -1) {
@@ -437,16 +439,15 @@
       const start = chunkIdx * chunkSize;
       const slice = words.slice(start, start + chunkSize);
 
-      // Show only when within active shot neighborhood
       const firstStart = slice[0].start - 0.15;
-      const lastEnd = slice[slice.length - 1].end + 0.55;
+      const lastEnd = slice[slice.length - 1].end + 0.35;
       if (t < firstStart || t > lastEnd) {
         box.style.opacity = "0";
         return;
       }
       box.style.opacity = "1";
 
-      const key = `${chunkIdx}`;
+      const key = `${activeShotId}:${chunkIdx}`;
       if (LAST_CHUNK_KEY !== key) {
         LAST_CHUNK_KEY = key;
         box.innerHTML = "";
@@ -464,7 +465,7 @@
         const isCurrent = t >= w.start && t <= w.end;
         const isSpoken = t > w.end;
         el.className = "cap-word" + (isCurrent ? " active" : isSpoken ? " spoken" : "");
-        const pop = isCurrent ? 1.09 : 1.0;
+        const pop = isCurrent ? 1.05 : 1.0;
         el.style.transform = `scale(${pop})`;
       });
     }
@@ -573,7 +574,7 @@
         ctaBar.style.transform = `scale(${(cEnter * pulse).toFixed(4)})`;
       }
 
-      renderCaptions(t);
+      renderCaptions(t, meta.id);
     };
   </script>
 </body>
