@@ -36,6 +36,7 @@ function parseArgs(argv) {
     endFrame: null,
     stillFrame: null,
     stillOut: null,
+    format: "jpeg",
     template: path.resolve("templates/product_showcase.html"),
     chrome: process.env.PUPPETEER_EXECUTABLE_PATH || process.env.CHROME_PATH || null,
   };
@@ -48,6 +49,7 @@ function parseArgs(argv) {
     else if (a === "--end-frame") args.endFrame = parseInt(argv[++i], 10);
     else if (a === "--still") args.stillFrame = parseInt(argv[++i], 10);
     else if (a === "--still-out") args.stillOut = path.resolve(argv[++i]);
+    else if (a === "--format") args.format = argv[++i];
     else if (a === "--template") args.template = path.resolve(argv[++i]);
     else if (a === "--chrome") args.chrome = argv[++i];
     else pos.push(a);
@@ -188,12 +190,13 @@ async function main() {
     }
 
     fs.mkdirSync(path.dirname(args.outMp4), { recursive: true });
+    const useJpeg = args.format !== "png";
     const ffArgs = [
       "-y",
       "-f",
       "image2pipe",
       "-vcodec",
-      "png",
+      useJpeg ? "mjpeg" : "png",
       "-framerate",
       String(fps),
       "-i",
@@ -222,12 +225,17 @@ async function main() {
       ff.on("close", (code) => (code === 0 ? resolve() : reject(new Error(`ffmpeg exited ${code}`))));
     });
 
+    const cdp = await page.createCDPSession();
     const t0 = Date.now();
     for (let f = startF; f <= endF; f++) {
       const t = f / fps;
       await page.evaluate((sec) => window.renderAt(sec), t);
-      const pngBuf = await page.screenshot({ type: "png" });
-      if (!ff.stdin.write(pngBuf)) {
+      const { data } = await cdp.send("Page.captureScreenshot", {
+        format: useJpeg ? "jpeg" : "png",
+        ...(useJpeg ? { quality: 96, optimizeForSpeed: true } : {}),
+      });
+      const frameBuf = Buffer.from(data, "base64");
+      if (!ff.stdin.write(frameBuf)) {
         await new Promise((r) => ff.stdin.once("drain", r));
       }
     }

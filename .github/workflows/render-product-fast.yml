@@ -154,14 +154,7 @@ jobs:
             sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-inter
           fi
 
-      - name: Cache Puppeteer Browser
-        id: chrome-cache
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/puppeteer
-          key: puppeteer-chrome-${{ runner.os }}-${{ hashFiles('package.json') }}
-
-      - name: Install Node Dependencies (Skip Chrome download if system Chrome exists)
+      - name: Install Node Dependencies (Skip Chrome download when system Chrome exists)
         run: |
           if command -v google-chrome >/dev/null 2>&1; then
             export PUPPETEER_SKIP_DOWNLOAD=true
@@ -224,18 +217,7 @@ jobs:
           cp downloaded/prepared-${CAMP}/* "out/${CAMP}/"
 
           if [ "$MODE" = "motion-showcase" ]; then
-            python3 - <<'PY'
-            import glob, os
-            files = sorted(
-                glob.glob("downloaded/shard-*/shard_*.mp4"),
-                key=lambda p: int(os.path.basename(p).split("_")[-1].split(".")[0]),
-            )
-            assert files, "No shard MP4 files found!"
-            with open("concat.txt", "w", encoding="utf-8") as fh:
-                for f in files:
-                    fh.write(f"file '{os.path.abspath(f)}'\n")
-            print("SHARDS_FOUND:", len(files))
-            PY
+            python3 -c 'import glob, os; files=sorted(glob.glob("downloaded/shard-*/shard_*.mp4"), key=lambda p: int(os.path.basename(p).split("_")[-1].split(".")[0])); assert files, "No shards found"; open("concat.txt","w").write("\n".join("file \x27" + os.path.abspath(f) + "\x27" for f in files)); print("SHARDS_FOUND:", len(files))'
             cat concat.txt
             ffmpeg -y \
               -f concat -safe 0 -i concat.txt \
