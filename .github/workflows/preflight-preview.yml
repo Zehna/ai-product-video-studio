@@ -1,12 +1,14 @@
 name: Preflight & Prompt Pack Preview
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths:
       - "campaigns/**"
       - "scripts/**"
       - "templates/**"
+      - ".github/workflows/preflight-preview.yml"
   pull_request:
     paths:
       - "campaigns/**"

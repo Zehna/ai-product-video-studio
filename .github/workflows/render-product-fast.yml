@@ -148,6 +148,12 @@ jobs:
           name: prepared-${{ needs.prepare.outputs.campaign }}
           path: out/${{ needs.prepare.outputs.campaign }}
 
+      - name: Ensure FFmpeg
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-inter
+          fi
+
       - name: Cache Puppeteer Browser
         id: chrome-cache
         uses: actions/cache@v4
@@ -198,6 +204,12 @@ jobs:
 
       - name: Install Pillow for QA Contact Sheet
         run: python3 -m pip install pillow numpy
+
+      - name: Ensure FFmpeg
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          fi
 
       - name: Download Prepared Assets & Shards
         uses: actions/download-artifact@v4
